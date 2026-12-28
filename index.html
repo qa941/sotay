@@ -114,11 +114,11 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function form(kind,fields,extra){
   const old=edit&&edit.kind===kind?edit.item:null;
   const inputs=fields.map(f=>{
-    const i=f.options?el('select',{},...f.options.map(o=>el('option',{textContent:o}))):el('input',{placeholder:f.label,required:true,inputMode:f.money?'numeric':'text'});
+    const i=f.options?el('select',{},...f.options.map(o=>el('option',{textContent:o}))):el('input',{placeholder:f.label,required:!f.optional,inputMode:f.money?'numeric':'text'});
     i.name=f.key;i.setAttribute('aria-label',f.label);
-    if(old)i.value=old[f.key];
+    if(old)i.value=old[f.key]??'';
     if(f.money)i.oninput=()=>i.value=i.value?num(i.value).toLocaleString('vi-VN'):'';
-    if(old&&f.money)i.value=old[f.key].toLocaleString('vi-VN');
+    if(old&&f.money)i.value=old[f.key]?old[f.key].toLocaleString('vi-VN'):'';
     return i});
   const f=el('form',{},...inputs,el('button',{textContent:old?'Lưu thay đổi':'Thêm'}),
     old&&el('button',{type:'button',className:'ghost',textContent:'Huỷ sửa',onclick:()=>{edit=null;render()}}));
@@ -172,10 +172,10 @@ money(){
     card('Nợ: '+money(sum('debts')),list('debts'),'Chưa có khoản nợ nào.',form('debts',[{key:'name',label:'Tên khoản nợ hoặc chủ nợ'},{key:'amount',label:'Số tiền nợ',money:true}]))];
 },
 stock(){
-  const rows=data.stock.map(x=>el('div',{className:'row'},el('span',{className:'badge s'+STATUS.indexOf(x.status),textContent:x.name.charAt(0).toUpperCase()}),el('div',{className:'grow'},x.name,el('small',{textContent:x.status}),el('small',{className:'num',textContent:money(x.price)})),...actions('stock',x)));
+  const rows=data.stock.map(x=>el('div',{className:'row'},el('span',{className:'badge s'+STATUS.indexOf(x.status),textContent:x.name.charAt(0).toUpperCase()}),el('div',{className:'grow'},x.name,el('small',{textContent:x.status}),x.sale?el('small',{},el('s',{textContent:money(x.price)}),' ',el('span',{className:'num',textContent:money(x.sale)})):el('small',{className:'num',textContent:money(x.price)})),...actions('stock',x)));
   const count=v=>data.stock.filter(x=>x.status===v).length;
   return [frame(el('h2',{textContent:'Tình hình kho'}),stats([data.stock.length,'sản phẩm'],[count('Còn hàng'),'còn hàng'],[count('Sắp hết')+count('Hết hàng'),'cần nhập thêm'])),
-    card('Hàng đang bán',rows,'Kho trống. Thêm sản phẩm bên dưới.',form('stock',[{key:'name',label:'Tên sản phẩm'},{key:'status',label:'Tình trạng',options:STATUS},{key:'price',label:'Giá bán',money:true}]))];
+    card('Hàng đang bán',rows,'Kho trống. Thêm sản phẩm bên dưới.',form('stock',[{key:'name',label:'Tên sản phẩm'},{key:'status',label:'Tình trạng',options:STATUS},{key:'price',label:'Giá bán',money:true},{key:'sale',label:'Giá giảm (bỏ trống nếu không giảm)',money:true,optional:true}]))];
 }};
 const STATUS=['Còn hàng','Sắp hết','Hết hàng','Đặt trước','Ngừng bán'];
 const names={tasks:'Việc',money:'Tài chính',stock:'Kho'};
