@@ -263,7 +263,7 @@ stock(){
     card('Đã bán hết',[...loose,...inLot].filter(x=>!left(x)).map(x=>product(x,x.lot?F.item:F.stock,x.lot&&'Thuộc lô '+D.lots.find(l=>l.id===x.lot).name)),'Chưa có món nào bán hết.')];
 }};
 const sub={};
-const GROUPS={tasks:[['Cố định',[1]],['Trong ngày',[2,3]],['Tồn',[4]]],money:[['Tháng',[4]],['Tài khoản',[1]],['Chi',[2]],['Thu',[3]],['Nợ',[5]]],stock:[['Tổng quan',[0]],['Lô',[1]],['Lẻ',[2]],['Đã hết',[3]]]};
+const GROUPS={tasks:[['Cố định',[1]],['Trong ngày',[2,3]],['Tồn',[4]]],money:[['Tháng',[4]],['Tài khoản',[1]],['Thu',[3]],['Chi',[2]],['Nợ',[5]]],stock:[['Tổng quan',[0]],['Lô',[1]],['Lẻ',[2]],['Đã hết',[3]]]};
 const names={tasks:'Việc',money:'Tài chính',stock:'Kho'};
 function setup(){
   const url=el('input',{placeholder:'Link Apps Script (kết thúc bằng /exec)',required:true,type:'url',value:config?config.url:''});
