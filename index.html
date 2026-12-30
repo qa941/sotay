@@ -73,6 +73,9 @@ nav{z-index:20}
 .sub button{flex:1;min-width:0;padding:9px 2px;font-size:14px;background:var(--panel);color:var(--light);border-color:var(--bronze)}
 .sub button[aria-pressed=true]{background:linear-gradient(#cdb88c,#a08a62);color:#241204}
 main section{margin-bottom:18px}.stats{margin-top:8px}.stats div{padding:4px 2px}.net{font-size:27px}h1{margin-bottom:6px}
+summary{list-style:none}summary::-webkit-details-marker{display:none}
+summary::before{content:"";display:inline-block;width:7px;height:7px;margin-right:10px;border:solid var(--gold);border-width:2px 2px 0 0;transform:rotate(45deg);vertical-align:1px}
+details[open]>summary::before{transform:rotate(135deg);vertical-align:3px}
 </style></head><body>
 <main><h1 id="title"></h1><p id="note"></p><div id="view"></div></main><nav id="nav"></nav>
 <script>
@@ -192,11 +195,16 @@ const task=t=>row('tasks',t,el('button',{className:'orb'+(t.done?' on':''),textC
   [say(t.done?'Xong ngày '+vn(t.doneDate):'Ngày '+vn(t.date))]);
 const price=x=>x.sale||x.price||0;
 const prices=x=>say('Giá bán '+money(x.price)+(x.sale?' · Giá giảm '+money(x.sale):''));
-function calc(items,cost,extra){
-  const sell=sum(items,x=>sum(D.sales.filter(e=>e.pid===x.id),e=>e.amount)+left(x)*price(x)),gap=sum(items,x=>x.sale?(x.price-x.sale)*left(x):0);
-  return {cost,sell,gap,gross:sell-cost,net:sell-cost-extra};
+function unitCost(x){ // vốn của 1 cái; hàng trong lô: chia đều tiền lô theo số lượng
+  const l=D.lots.find(l=>l.id===x.lot);
+  if(l)return (l.cost+(l.extra||0))/sum(D.stock.filter(y=>y.lot===l.id),y=>y.qty||1);
+  return x.cost+(x.extra||0)/(x.qty||1);
 }
-const figures=c=>el('div',{className:'stats'},...[[c.cost,'giá nhập'],[c.sell,'thu dự kiến'],[c.gap,'chênh lệch'],[c.gross,'lợi nhuận'],[c.net,'LN ròng']].map(([v,l])=>el('div',{},el('b',{textContent:v.toLocaleString('vi-VN')}),el('span',{textContent:l}))));
+function calc(items,cost,extra){
+  const got=x=>sum(D.sales.filter(e=>e.pid===x.id),e=>e.amount),rest=sum(items,x=>left(x)*price(x));
+  return {cost:cost+extra,sell:sum(items,got)+rest,rest,profit:Math.round(sum(items,x=>got(x)-unitCost(x)*soldQty(x)))};
+}
+const figures=c=>el('div',{className:'stats'},...[[c.cost,'giá nhập'],[c.sell,'thu dự kiến'],[c.rest,'tiền hàng còn lại'],[c.profit,'lãi đã thu'],[c.sell-c.cost,'chênh lệch dự kiến']].map(([v,l])=>el('div',{},el('b',{textContent:v.toLocaleString('vi-VN')}),el('span',{textContent:l}))));
 const views={
 tasks(){
   const today=iso(),t=D.tasks,past=day<today;
@@ -249,7 +257,7 @@ stock(){
       fold('in'+l.id,'+ Thêm sản phẩm vào lô',form('stock',F.item,null,{lot:l.id})));
     return fold(l.id,l.name+' ('+items.length+')',body,ICONS.stock);
   };
-  return [frame(el('h2',{textContent:'Tình hình kho'}),stats([D.lots.length,'lô hàng'],[sum([...loose,...inLot],left),'cái còn tồn'],[[...loose,...inLot].filter(x=>!left(x)).length,'món đã hết']),figures(all)),
+  return [frame(el('h2',{textContent:'Tình hình kho'}),stats([D.lots.length,'lô hàng'],[sum([...loose,...inLot],left),'cái còn tồn']),figures(all)),
     card('Lô hàng',D.lots.map(lot),'Chưa có lô nào.',fold('lot','+ Tạo lô',form('lots',F.lots))),
     card('Hàng lẻ',loose.filter(left).map(x=>product(x,F.stock,'Nhập '+money(x.cost)+' · lãi '+money(price(x)-x.cost-(x.extra||0)))),'Chưa có hàng lẻ.',fold('one','+ Thêm sản phẩm lẻ',form('stock',F.stock,null,{lot:''}))),
     card('Đã bán hết',[...loose,...inLot].filter(x=>!left(x)).map(x=>product(x,x.lot?F.item:F.stock,x.lot&&'Thuộc lô '+D.lots.find(l=>l.id===x.lot).name)),'Chưa có món nào bán hết.')];
